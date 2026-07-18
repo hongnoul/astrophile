@@ -1,0 +1,51 @@
+# astrophile
+
+Growth toolkit for open-source repos. Audits your discovery surfaces, generates
+the missing artifacts, and measures whether search engines and AI assistants
+actually surface your project.
+
+```
+astrophile audit      # score README / GitHub metadata / GEO / packaging surfaces
+astrophile fix        # draft llms.txt, PKGBUILD, Show HN + Reddit posts, awesome-list pitches
+astrophile fix --apply # write repo-level artifacts (llms.txt, packaging/) into the repo
+astrophile snapshot   # append stars/traffic/referrers to .astrophile/snapshots.jsonl
+astrophile geo        # do your discovery prompts rank you on GitHub search?
+astrophile geo --llm "claude -p"  # ...and does an actual LLM recommend you?
+```
+
+## Why
+
+Stars come from discovery surfaces, not luck: README conversion, GitHub topics,
+package indexes (AUR, nixpkgs), awesome-lists, launch posts, and increasingly
+**AI assistants** recommending tools. GEO platforms serve brands at enterprise
+prices and know nothing about repos. astrophile is the repo-native version:
+audit → fix → measure, in a loop.
+
+## The loop
+
+1. `astrophile audit` scores 13 weighted checks across five surfaces
+   (readme, github, geo, distribution, community).
+2. `astrophile fix` generates what's missing. Drafts by default; it never
+   clobbers files you've edited.
+3. Ship the manual parts (post the launch drafts, push the PKGBUILD to AUR).
+4. `astrophile snapshot` + `astrophile geo` before and after each action, so
+   you know what moved the needle.
+
+Prompts for `geo` live in `.astrophile/geo-prompts.txt`: write the phrases your
+users would actually ask an AI ("minimal browser for tiling window manager"),
+and astrophile reports whether you rank for them.
+
+## Install
+
+```sh
+cargo install --git https://github.com/hongnoul/astrophile
+```
+
+Requires `git` and an authenticated [`gh`](https://cli.github.com) for
+metadata, traffic, and search checks.
+
+## Honesty policy
+
+astrophile automates legitimacy, not fraud. It will not and cannot buy stars,
+run vote rings, or spam. Everything it generates is content a maintainer would
+write by hand with infinite time.

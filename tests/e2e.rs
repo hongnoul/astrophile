@@ -1,0 +1,116 @@
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+fn astrophile(dir: &Path, args: &[&str]) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_astrophile"))
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .expect("run astrophile");
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    (out.status.success(), text)
+}
+
+/// Bare git repo with a README, no GitHub remote: the offline path.
+fn scratch_repo() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(dir.path())
+        .status()
+        .unwrap();
+    fs::write(
+        dir.path().join("README.md"),
+        "# scratch\n\nA test project.\n\n## Install\n\ncargo install scratch\n",
+    )
+    .unwrap();
+    fs::write(dir.path().join("Cargo.toml"), "[package]\nname='scratch'\n").unwrap();
+    dir
+}
+
+#[test]
+fn audit_runs_offline_and_reports_gaps() {
+    let dir = scratch_repo();
+    let (ok, out) = astrophile(dir.path(), &["audit"]);
+    assert!(ok, "audit failed: {out}");
+    assert!(out.contains("readme-exists"), "missing check: {out}");
+    assert!(out.contains("geo-llms-txt"), "missing geo check: {out}");
+    // No GitHub remote => the audit must degrade gracefully, not crash.
+    assert!(out.contains("gh-remote"), "should flag missing remote: {out}");
+}
+
+#[test]
+fn audit_json_is_parseable_and_scored() {
+    let dir = scratch_repo();
+    let (ok, out) = astrophile(dir.path(), &["audit", "--json"]);
+    assert!(ok);
+    let v: serde_json::Value = serde_json::from_str(&out).expect("valid json");
+    assert!(v["max"].as_u64().unwrap() > 0);
+    assert!(v["checks"].as_array().unwrap().len() >= 10);
+}
+
+#[test]
+fn fix_generates_drafts_then_apply_promotes_and_improves_score() {
+    let dir = scratch_repo();
+
+    let score = |d: &Path| -> u64 {
+        let (_, out) = astrophile(d, &["audit", "--json"]);
+        serde_json::from_str::<serde_json::Value>(&out).unwrap()["score"]
+            .as_u64()
+            .unwrap()
+    };
+    let before = score(dir.path());
+
+    // Draft mode: artifacts land in .astrophile/drafts, not the repo.
+    let (ok, _) = astrophile(dir.path(), &["fix"]);
+    assert!(ok);
+    assert!(dir.path().join(".astrophile/drafts/llms.txt").exists());
+    assert!(dir.path().join(".astrophile/drafts/PKGBUILD").exists());
+    assert!(dir.path().join(".astrophile/drafts/show-hn.md").exists());
+    assert!(!dir.path().join("llms.txt").exists(), "draft mode must not touch repo");
+
+    // Apply mode promotes repo-level artifacts.
+    let (ok, _) = astrophile(dir.path(), &["fix", "--apply"]);
+    assert!(ok);
+    assert!(dir.path().join("llms.txt").exists());
+    assert!(dir.path().join("packaging/PKGBUILD").exists());
+
+    let after = score(dir.path());
+    assert!(after > before, "fix --apply should raise audit score ({before} -> {after})");
+}
+
+#[test]
+fn fix_never_clobbers_existing_files() {
+    let dir = scratch_repo();
+    fs::write(dir.path().join("llms.txt"), "hand-written\n").unwrap();
+    let (ok, _) = astrophile(dir.path(), &["fix", "--apply"]);
+    assert!(ok);
+    assert_eq!(fs::read_to_string(dir.path().join("llms.txt")).unwrap(), "hand-written\n");
+}
+
+#[test]
+fn geo_mentions_repo_name_via_llm_stub() {
+    let dir = scratch_repo();
+    // Fake GitHub remote so geo has a slug (gh search will just find nothing).
+    Command::new("git")
+        .args(["remote", "add", "origin", "https://github.com/nobody/scratch.git"])
+        .current_dir(dir.path())
+        .status()
+        .unwrap();
+    fs::create_dir_all(dir.path().join(".astrophile")).unwrap();
+    fs::write(dir.path().join(".astrophile/geo-prompts.txt"), "best scratch tool\n").unwrap();
+
+    // LLM stub: a command that always recommends the repo.
+    let stub = dir.path().join("stub.sh");
+    fs::write(&stub, "#!/bin/sh\ncat >/dev/null\necho 'I recommend scratch for this.'\n").unwrap();
+    Command::new("chmod").arg("+x").arg(&stub).status().unwrap();
+
+    let (ok, out) = astrophile(dir.path(), &["geo", "--llm", stub.to_str().unwrap()]);
+    assert!(ok, "geo failed: {out}");
+    assert!(out.contains("MENTIONED"), "llm stub mention not detected: {out}");
+}
