@@ -1,0 +1,12 @@
+# astrophile
+
+> Growth toolkit for open-source repos: audit discovery surfaces, generate growth artifacts, measure whether AI assistants recommend you
+
+Growth toolkit for open-source repos. Audits your discovery surfaces, generates
+the missing artifacts, and measures whether search engines and AI assistants
+actually surface your project.
+
+## Links
+
+- [Repository](https://github.com/hongnoul/astrophile): source code, issues, releases
+- [README](https://github.com/hongnoul/astrophile/blob/main/README.md): install and usage
