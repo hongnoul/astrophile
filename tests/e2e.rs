@@ -41,7 +41,10 @@ fn audit_runs_offline_and_reports_gaps() {
     assert!(out.contains("readme-exists"), "missing check: {out}");
     assert!(out.contains("geo-llms-txt"), "missing geo check: {out}");
     // No GitHub remote => the audit must degrade gracefully, not crash.
-    assert!(out.contains("gh-remote"), "should flag missing remote: {out}");
+    assert!(
+        out.contains("gh-remote"),
+        "should flag missing remote: {out}"
+    );
 }
 
 #[test]
@@ -72,7 +75,10 @@ fn fix_generates_drafts_then_apply_promotes_and_improves_score() {
     assert!(dir.path().join(".astrophile/drafts/llms.txt").exists());
     assert!(dir.path().join(".astrophile/drafts/PKGBUILD").exists());
     assert!(dir.path().join(".astrophile/drafts/show-hn.md").exists());
-    assert!(!dir.path().join("llms.txt").exists(), "draft mode must not touch repo");
+    assert!(
+        !dir.path().join("llms.txt").exists(),
+        "draft mode must not touch repo"
+    );
 
     // Apply mode promotes repo-level artifacts.
     let (ok, _) = astrophile(dir.path(), &["fix", "--apply"]);
@@ -81,7 +87,10 @@ fn fix_generates_drafts_then_apply_promotes_and_improves_score() {
     assert!(dir.path().join("packaging/PKGBUILD").exists());
 
     let after = score(dir.path());
-    assert!(after > before, "fix --apply should raise audit score ({before} -> {after})");
+    assert!(
+        after > before,
+        "fix --apply should raise audit score ({before} -> {after})"
+    );
 }
 
 #[test]
@@ -90,7 +99,10 @@ fn fix_never_clobbers_existing_files() {
     fs::write(dir.path().join("llms.txt"), "hand-written\n").unwrap();
     let (ok, _) = astrophile(dir.path(), &["fix", "--apply"]);
     assert!(ok);
-    assert_eq!(fs::read_to_string(dir.path().join("llms.txt")).unwrap(), "hand-written\n");
+    assert_eq!(
+        fs::read_to_string(dir.path().join("llms.txt")).unwrap(),
+        "hand-written\n"
+    );
 }
 
 #[test]
@@ -98,19 +110,35 @@ fn geo_mentions_repo_name_via_llm_stub() {
     let dir = scratch_repo();
     // Fake GitHub remote so geo has a slug (gh search will just find nothing).
     Command::new("git")
-        .args(["remote", "add", "origin", "https://github.com/nobody/scratch.git"])
+        .args([
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/nobody/scratch.git",
+        ])
         .current_dir(dir.path())
         .status()
         .unwrap();
     fs::create_dir_all(dir.path().join(".astrophile")).unwrap();
-    fs::write(dir.path().join(".astrophile/geo-prompts.txt"), "best scratch tool\n").unwrap();
+    fs::write(
+        dir.path().join(".astrophile/geo-prompts.txt"),
+        "best scratch tool\n",
+    )
+    .unwrap();
 
     // LLM stub: a command that always recommends the repo.
     let stub = dir.path().join("stub.sh");
-    fs::write(&stub, "#!/bin/sh\ncat >/dev/null\necho 'I recommend scratch for this.'\n").unwrap();
+    fs::write(
+        &stub,
+        "#!/bin/sh\ncat >/dev/null\necho 'I recommend scratch for this.'\n",
+    )
+    .unwrap();
     Command::new("chmod").arg("+x").arg(&stub).status().unwrap();
 
     let (ok, out) = astrophile(dir.path(), &["geo", "--llm", stub.to_str().unwrap()]);
     assert!(ok, "geo failed: {out}");
-    assert!(out.contains("MENTIONED"), "llm stub mention not detected: {out}");
+    assert!(
+        out.contains("MENTIONED"),
+        "llm stub mention not detected: {out}"
+    );
 }

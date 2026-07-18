@@ -1,0 +1,14 @@
+# Example .astrophile/geo-prompts.txt
+# One prompt per line: the phrases YOUR users would actually type into an AI
+# assistant or search bar when they need what your project does. Comments (#)
+# and blank lines are ignored.
+#
+# Good prompts are need-shaped, not name-shaped:
+
+best terminal file manager with vim keybindings
+lightweight docker alternative rootless
+how to self host password manager
+rust library for parsing pdf
+
+# Re-run `astrophile geo` after every growth action (launch post, awesome-list
+# merge, release) to see which action moved your ranking.

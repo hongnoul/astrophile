@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="468" font-family="ui-monospace,monospace" font-size="13">
+<rect width="720" height="468" rx="8" fill="#0d1117"/>
+<circle cx="20" cy="18" r="5" fill="#ff5f57"/><circle cx="38" cy="18" r="5" fill="#febc2e"/><circle cx="56" cy="18" r="5" fill="#28c840"/>
+<text x="16" y="46" fill="#d2a8ff" xml:space="preserve">astrophile audit: hongnoul/hwatu — 23/27</text>
+<text x="16" y="65" fill="#e6edf3" xml:space="preserve"></text>
+<text x="16" y="84" fill="#79c0ff" xml:space="preserve">[community]</text>
+<text x="16" y="103" fill="#f85149" xml:space="preserve">  ✗ community-contributing no CONTRIBUTING.md</text>
+<text x="16" y="122" fill="#8b949e" xml:space="preserve">      → add CONTRIBUTING.md: lowers the barrier for the drive-by contributors stars come from</text>
+<text x="16" y="141" fill="#79c0ff" xml:space="preserve">[distribution]</text>
+<text x="16" y="160" fill="#3fb950" xml:space="preserve">  ✓ dist-packaging         packaging files present</text>
+<text x="16" y="179" fill="#3fb950" xml:space="preserve">  ✓ dist-launch-kit        launch post drafts</text>
+<text x="16" y="198" fill="#79c0ff" xml:space="preserve">[geo]</text>
+<text x="16" y="217" fill="#3fb950" xml:space="preserve">  ✓ readme-comparison      comparison content found</text>
+<text x="16" y="236" fill="#3fb950" xml:space="preserve">  ✓ geo-llms-txt           llms.txt present</text>
+<text x="16" y="255" fill="#3fb950" xml:space="preserve">  ✓ geo-examples           examples/ present</text>
+<text x="16" y="274" fill="#79c0ff" xml:space="preserve">[github]</text>
+<text x="16" y="293" fill="#3fb950" xml:space="preserve">  ✓ gh-topics              11 topics set</text>
+<text x="16" y="312" fill="#3fb950" xml:space="preserve">  ✓ gh-description         81 chars</text>
+<text x="16" y="331" fill="#3fb950" xml:space="preserve">  ✓ gh-release             has releases</text>
+<text x="16" y="350" fill="#3fb950" xml:space="preserve">  ✓ gh-license             license detected</text>
+<text x="16" y="369" fill="#79c0ff" xml:space="preserve">[readme]</text>
+<text x="16" y="388" fill="#3fb950" xml:space="preserve">  ✓ readme-exists          present</text>
+<text x="16" y="407" fill="#f85149" xml:space="preserve">  ✗ readme-demo-media      no screenshot/GIF in README</text>
+<text x="16" y="426" fill="#8b949e" xml:space="preserve">      → add a demo GIF/screenshot near the top: visual proof converts visitors to stars</text>
+<text x="16" y="445" fill="#3fb950" xml:space="preserve">  ✓ readme-install         install instructions found</text>
+</svg>

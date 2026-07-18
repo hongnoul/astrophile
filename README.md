@@ -4,6 +4,8 @@ Growth toolkit for open-source repos. Audits your discovery surfaces, generates
 the missing artifacts, and measures whether search engines and AI assistants
 actually surface your project.
 
+![astrophile audit output](assets/audit-demo.svg)
+
 ```
 astrophile audit      # score README / GitHub metadata / GEO / packaging surfaces
 astrophile fix        # draft llms.txt, PKGBUILD, Show HN + Reddit posts, awesome-list pitches
@@ -38,11 +40,31 @@ and astrophile reports whether you rank for them.
 ## Install
 
 ```sh
-cargo install --git https://github.com/hongnoul/astrophile
+curl -fsSL https://raw.githubusercontent.com/hongnoul/astrophile/master/scripts/install.sh | sh
+```
+
+Prebuilt binary on Linux x86_64, cargo build elsewhere. Or directly:
+
+```sh
+cargo install --git https://github.com/hongnoul/astrophile --locked
 ```
 
 Requires `git` and an authenticated [`gh`](https://cli.github.com) for
 metadata, traffic, and search checks.
+
+## astrophile vs alternatives
+
+| | astrophile | GEO platforms (Profound, AthenaHQ...) | star-history / OSS Insight | growth blog playbooks |
+|---|---|---|---|---|
+| Built for | a GitHub repo | brand websites | dashboards | reading |
+| Audits your repo | yes, 13 weighted checks | no | no | manually |
+| Generates artifacts | llms.txt, PKGBUILD, launch drafts | website content | no | no |
+| Measures AI recommendation | yes, `geo --llm` | yes (their core) | no | no |
+| Price | free, MIT | enterprise | free | free |
+
+Honest take: if you're a company optimizing a marketing site for ChatGPT
+citations, use a GEO platform. If you're a maintainer who wants a repo to be
+found, astrophile is the loop: audit, fix, measure.
 
 ## Honesty policy
 

@@ -73,6 +73,7 @@ pub fn checks(repo: &Repo) -> Vec<Check> {
         || readme_lc.contains(".webp")
         || readme_lc.contains(".mp4")
         || readme_lc.contains(".png")
+        || readme_lc.contains(".svg")
         || readme_lc.contains("<video");
     out.push(check(
         "readme-demo-media",
