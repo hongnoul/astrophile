@@ -186,8 +186,12 @@ fn github_rank(query: &str, slug: &str) -> Option<usize> {
 fn ask_llm(cmd: &str, prompt: &str) -> Result<String> {
     let mut parts = cmd.split_whitespace();
     let bin = parts.next().unwrap_or_default();
+    // Run from a neutral directory: agentic CLIs (claude -p, jcode) read
+    // the cwd's repo/CLAUDE.md, and evaluating a repo from inside itself
+    // would leak the answer into the model's context.
     let mut child = Command::new(bin)
         .args(parts)
+        .current_dir(std::env::temp_dir())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
