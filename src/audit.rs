@@ -69,19 +69,21 @@ pub fn checks(repo: &Repo) -> Vec<Check> {
         },
         "write a README: it is the landing page for every discovery channel",
     ));
-    // Badges are .svg/.png too; only count media that isn't a badge line.
+    // Only actual embeds count: `![...](x.gif)`, <img>, <video>. Plain filename
+    // mentions (CLI examples) and badges (shields/badgen/badge.svg) do not.
     let has_media = readme_lc.lines().any(|l| {
-        let is_media = l.contains(".gif")
-            || l.contains(".webp")
-            || l.contains(".mp4")
-            || l.contains(".png")
-            || l.contains(".svg")
+        let is_embed = ((l.contains("![") || l.contains("<img"))
+            && (l.contains(".gif")
+                || l.contains(".webp")
+                || l.contains(".mp4")
+                || l.contains(".png")
+                || l.contains(".svg")))
             || l.contains("<video");
         let is_badge = l.contains("shields.io")
             || l.contains("badgen.net")
             || l.contains("badge.svg")
             || l.contains("/badge/");
-        is_media && !is_badge
+        is_embed && !is_badge
     });
     out.push(check(
         "readme-demo-media",
