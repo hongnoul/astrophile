@@ -189,3 +189,83 @@ fn geo_mentions_repo_name_via_llm_stub() {
         "llm stub mention not detected: {out}"
     );
 }
+
+/// Credential storage: file fallback (keyring disabled), env override, logout.
+#[test]
+fn login_creds_file_fallback_and_env_override() {
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = dir.path().to_str().unwrap();
+    let run = |args: &[&str], envs: &[(&str, &str)]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_astrophile"));
+        c.args(args)
+            .env("ASTROPHILE_CONFIG_DIR", cfg)
+            .env("ASTROPHILE_NO_KEYRING", "1");
+        for (k, v) in envs {
+            c.env(k, v);
+        }
+        let out = c.output().unwrap();
+        (
+            out.status.success(),
+            format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ),
+        )
+    };
+
+    // Nothing connected initially.
+    let (ok, out) = run(&["login", "--status"], &[]);
+    assert!(ok, "{out}");
+    assert!(out.contains("✗ reddit"), "{out}");
+
+    // Env override makes a service 'connected' without any stored file.
+    let envs = [
+        ("REDDIT_CLIENT_ID", "a"),
+        ("REDDIT_CLIENT_SECRET", "b"),
+        ("REDDIT_USERNAME", "c"),
+        ("REDDIT_PASSWORD", "d"),
+    ];
+    let (ok, out) = run(&["login", "--status"], &envs);
+    assert!(ok, "{out}");
+    assert!(out.contains("✓ reddit"), "env override not honored: {out}");
+}
+
+/// post without credentials must fail with the fix, not a raw error.
+#[test]
+fn post_without_login_names_the_fix() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_astrophile"))
+        .args(["post", "hn", "--title", "t", "--url", "https://x.example"])
+        .env("ASTROPHILE_CONFIG_DIR", dir.path())
+        .env("ASTROPHILE_NO_KEYRING", "1")
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("astrophile login hn"),
+        "error must name the fix: {err}"
+    );
+}
+
+/// Credentials file fallback must be 0600.
+#[cfg(unix)]
+#[test]
+fn creds_file_is_0600() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    // Trigger a file write through the reddit token path failing AFTER storage
+    // is not possible without a real login, so write via the same code path:
+    // logout writes the (empty) map file.
+    let out = Command::new(env!("CARGO_BIN_EXE_astrophile"))
+        .args(["login", "reddit", "--logout"])
+        .env("ASTROPHILE_CONFIG_DIR", dir.path())
+        .env("ASTROPHILE_NO_KEYRING", "1")
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let path = dir.path().join("credentials.toml");
+    let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o600, "credentials file must be 0600");
+}

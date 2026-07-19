@@ -13,6 +13,8 @@ astrophile fix --apply # write repo-level artifacts (llms.txt, packaging/) into 
 astrophile snapshot   # append stars/traffic/referrers to .astrophile/snapshots.jsonl
 astrophile geo        # do your discovery prompts rank you on GitHub search?
 astrophile geo --llm "claude -p"  # ...and does an actual LLM recommend you?
+astrophile login reddit  # one-time guided setup, validated, stored in keyring
+astrophile post hn --title "Show HN: ..." --url https://github.com/you/repo
 ```
 
 ## Why

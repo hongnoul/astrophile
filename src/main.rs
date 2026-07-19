@@ -1,6 +1,9 @@
 mod audit;
+mod creds;
 mod fix;
 mod geo;
+mod login;
+mod post;
 mod repo;
 mod snapshot;
 
@@ -45,15 +48,53 @@ enum Command {
         #[arg(long)]
         llm: Option<String>,
     },
+    /// Connect a service (reddit, hn, aur): guided one-time setup, validated, stored securely
+    Login {
+        /// Service to connect. Omit to show connection status.
+        service: Option<String>,
+        /// Show which services are connected
+        #[arg(long)]
+        status: bool,
+        /// Remove stored credentials for the service
+        #[arg(long)]
+        logout: bool,
+    },
+    /// Publish a launch post using stored credentials (see `login`)
+    Post {
+        /// Service: hn or reddit
+        service: String,
+        #[arg(long)]
+        title: String,
+        /// Link post target URL
+        #[arg(long)]
+        url: Option<String>,
+        /// Text post body (reddit only)
+        #[arg(long)]
+        text: Option<String>,
+        /// Subreddit name without r/ (reddit only)
+        #[arg(long)]
+        sub: Option<String>,
+    },
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
+    // login/post are repo-independent: no git discovery needed.
+    match &cli.command {
+        Command::Login { service, status, logout } => {
+            return login::run(service.as_deref(), *status, *logout);
+        }
+        Command::Post { service, title, url, text, sub } => {
+            return post::run(service, title, url.as_deref(), text.as_deref(), sub.as_deref());
+        }
+        _ => {}
+    }
     let repo = repo::Repo::discover(&cli.path)?;
     match cli.command {
         Command::Audit { json } => audit::run(&repo, json),
         Command::Fix { apply } => fix::run(&repo, apply),
         Command::Snapshot => snapshot::run(&repo),
         Command::Geo { llm } => geo::run(&repo, llm.as_deref()),
+        Command::Login { .. } | Command::Post { .. } => unreachable!(),
     }
 }
