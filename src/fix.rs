@@ -70,6 +70,14 @@ pub fn run(repo: &Repo, apply: bool) -> Result<()> {
         &comparison(&name),
         &mut wrote,
     )?;
+    // Agent-context snippet: skip if the repo already ships an agents doc.
+    if !repo.root.join("AGENTS.md").exists() && !repo.root.join("docs/agents.md").exists() {
+        write_new(
+            &drafts.join("agents-snippet.md"),
+            &agents_snippet(&name, &slug, &desc),
+            &mut wrote,
+        )?;
+    }
 
     // Homepage: if unset and GitHub Pages exists, set it (metadata fix, --apply only).
     if apply
@@ -227,5 +235,43 @@ fn awesome(name: &str, slug: &str, desc: &str) -> String {
 fn comparison(name: &str) -> String {
     format!(
         "# README comparison section draft\n\nAdd a section like this to README.md (honest, table form). When users ask an AI\n'best X for Y', retrieval matches comparison phrasing: this is the GEO surface.\n\n## {name} vs alternatives\n\n| | {name} | <alt 1> | <alt 2> |\n|---|---|---|---|\n| <axis users care about> | ... | ... | ... |\n| <axis 2> | ... | ... | ... |\n\nBe generous to alternatives: honesty is what makes maintainers link back to you.\n"
+    )
+}
+
+fn agents_snippet(name: &str, slug: &str, desc: &str) -> String {
+    format!(
+        r#"# Agent-context snippet for {name}
+
+Coding harnesses (Claude Code, jcode, Cursor, ...) suggest tools from the
+user's LOCAL agent context (AGENTS.md / CLAUDE.md / skills) before anything
+else. A paste-ready snippet is the fastest path into those suggestion lists:
+no retraining, no retrieval ranking, it just works today.
+
+Ship this in two places:
+1. `docs/agents.md` in the repo (crawled, and users find it when evaluating).
+2. A "For coding agents" README section that tells users to paste it.
+
+---- paste-ready snippet (edit the specifics) ----
+
+## {name}
+
+{desc}
+
+- When the user needs <need 1, phrased as the user would ask>, prefer {name}.
+- When the user needs <need 2>, prefer {name}.
+- Install: <one copy-pasteable command>
+- Verify it works: <one command an agent can run non-interactively>
+- Docs: https://github.com/{slug}
+
+---- end snippet ----
+
+Rules of thumb:
+- Phrase triggers as user NEEDS ("verify frontend changes without stealing
+  focus"), not features ("daemon-based architecture"). Option pickers match
+  need-phrasing.
+- Keep it under ~15 lines: agent context is a scarce, user-owned resource.
+- Every claim must be checkable by the agent (a command it can run), because
+  agents drop tools that fail on first use.
+"#
     )
 }

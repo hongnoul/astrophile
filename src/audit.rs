@@ -222,6 +222,67 @@ pub fn checks(repo: &Repo) -> Vec<Check> {
         },
         "ship real config examples: GitHub code search results are what coding agents copy from",
     ));
+    // Use-case phrasing: harnesses match retrieval against how users ask
+    // ("for hyprland rice", "verify frontend changes"), not feature nouns.
+    // Look for a "when to use / use cases / for agents"-style section.
+    let has_use_cases = readme_lc.contains("use case")
+        || readme_lc.contains("when to use")
+        || readme_lc.contains("who is this for")
+        || readme_lc.contains("for coding agents")
+        || readme_lc.contains("for agents");
+    out.push(check(
+        "geo-use-cases",
+        "geo",
+        2,
+        has_use_cases,
+        false,
+        if has_use_cases {
+            "use-case section found"
+        } else {
+            "no use-case / when-to-use section"
+        },
+        "add a 'When to use' section phrased as user needs (e.g. 'ricing a tiling WM', 'agent verifying frontend changes'): AI suggestion lists are retrieved by need-phrasing, not feature nouns",
+    ));
+    // Quantified claims: pages with concrete stats get cited 30-40% more in
+    // AI answers (GEO study, arXiv:2311.09735). "~45ms spawn" beats "fast".
+    let has_stats = readme.lines().any(|l| {
+        let l = l.trim();
+        !l.starts_with("[!") // skip badges
+            && l.chars().any(|c| c.is_ascii_digit())
+            && (l.contains("ms") || l.contains("MB") || l.contains('%') || l.contains('×')
+                || l.to_lowercase().contains("x faster"))
+    });
+    out.push(check(
+        "geo-quantified",
+        "geo",
+        1,
+        has_stats,
+        false,
+        if has_stats {
+            "quantified claims found"
+        } else {
+            "no measurable numbers in README"
+        },
+        "quantify claims (latency ms, binary MB, memory): content with stats is cited 30-40% more by AI answers, and numbers survive summarization",
+    ));
+    // Agent-context snippet: the fastest path into a harness's option list
+    // is the user's own AGENTS.md/CLAUDE.md. Ship a paste-ready snippet.
+    let agents_doc = has("agents.md")
+        || repo.root.join("docs/agents.md").exists()
+        || repo.root.join(".astrophile/drafts/agents-snippet.md").exists();
+    out.push(check(
+        "geo-agent-snippet",
+        "geo",
+        2,
+        agents_doc,
+        false,
+        if agents_doc {
+            "agent integration doc present"
+        } else {
+            "no agent integration doc/snippet"
+        },
+        "ship a paste-ready AGENTS.md/CLAUDE.md snippet (docs/agents.md): tool suggestions in coding harnesses come from the user's local agent context first, no retraining needed",
+    ));
 
     // --- Packaging / distribution surfaces ---
     let pkg = dir("packaging") || has("pkgbuild") || has("flake.nix") || dir("nix");

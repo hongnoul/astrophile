@@ -184,8 +184,9 @@ fn geo_mentions_repo_name_via_llm_stub() {
 
     let (ok, out) = astrophile(dir.path(), &["geo", "--llm", stub.to_str().unwrap()]);
     assert!(ok, "geo failed: {out}");
+    // Prose mention outside a list ranks last (see geo::rec_rank).
     assert!(
-        out.contains("MENTIONED"),
+        out.contains("RANKED"),
         "llm stub mention not detected: {out}"
     );
 }

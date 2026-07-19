@@ -12,7 +12,8 @@ astrophile fix        # draft llms.txt, PKGBUILD, Show HN + Reddit posts, awesom
 astrophile fix --apply # write repo-level artifacts (llms.txt, packaging/) into the repo
 astrophile snapshot   # append stars/traffic/referrers to .astrophile/snapshots.jsonl
 astrophile geo        # do your discovery prompts rank you on GitHub search?
-astrophile geo --llm "claude -p"  # ...and does an actual LLM recommend you?
+astrophile geo --llm "claude -p"  # ...and does an actual LLM recommend you, and at what rank?
+astrophile geo --llm "claude -p" --runs 5  # sample: rec lists are noisy, track mention rate
 astrophile login reddit  # one-time guided setup, validated, stored in keyring
 astrophile post hn --title "Show HN: ..." --url https://github.com/you/repo
 ```

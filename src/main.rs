@@ -47,6 +47,9 @@ enum Command {
         /// Pipe each prompt through this command (reads prompt on stdin, e.g. an LLM CLI)
         #[arg(long)]
         llm: Option<String>,
+        /// Sample each prompt N times through the LLM (recommendation lists are noisy)
+        #[arg(long, default_value_t = 1)]
+        runs: usize,
     },
     /// Connect a service (reddit, hn, aur): guided one-time setup, validated, stored securely
     Login {
@@ -94,7 +97,7 @@ fn main() -> Result<()> {
         Command::Audit { json } => audit::run(&repo, json),
         Command::Fix { apply } => fix::run(&repo, apply),
         Command::Snapshot => snapshot::run(&repo),
-        Command::Geo { llm } => geo::run(&repo, llm.as_deref()),
+        Command::Geo { llm, runs } => geo::run(&repo, llm.as_deref(), runs),
         Command::Login { .. } | Command::Post { .. } => unreachable!(),
     }
 }
