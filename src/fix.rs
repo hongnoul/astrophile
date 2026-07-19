@@ -46,6 +46,11 @@ pub fn run(repo: &Repo, apply: bool) -> Result<()> {
 
     // Launch post drafts: never applied into the repo proper.
     write_new(
+        &drafts.join("launch-checklist.md"),
+        &launch_checklist(&name, &slug),
+        &mut wrote,
+    )?;
+    write_new(
         &drafts.join("show-hn.md"),
         &show_hn(&name, &slug, &desc),
         &mut wrote,
@@ -65,6 +70,21 @@ pub fn run(repo: &Repo, apply: bool) -> Result<()> {
         &comparison(&name),
         &mut wrote,
     )?;
+
+    // Homepage: if unset and GitHub Pages exists, set it (metadata fix, --apply only).
+    if apply
+        && repo.gh.as_ref().is_some_and(|g| g.homepage.is_none())
+        && let Some(url) = pages_url(&slug)
+    {
+        let ok = std::process::Command::new("gh")
+            .args(["repo", "edit", &slug, "--homepage", &url])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if ok {
+            println!("set homepage: {url} (from GitHub Pages)");
+        }
+    }
 
     if wrote.is_empty() {
         println!("nothing to generate: all artifacts already exist");
@@ -96,6 +116,50 @@ fn write_new(path: &Path, content: &str, wrote: &mut Vec<std::path::PathBuf>) ->
 fn is_rust(repo: &Repo) -> bool {
     repo.root.join("Cargo.toml").exists()
 }
+
+/// GitHub Pages URL for the repo, if Pages is enabled.
+fn pages_url(slug: &str) -> Option<String> {
+    crate::repo::gh_api(&format!("repos/{slug}/pages"))?
+        .get("html_url")?
+        .as_str()
+        .map(str::to_string)
+}
+
+fn launch_checklist(name: &str, slug: &str) -> String {
+    format!(
+        r#"# {name} launch checklist
+
+Sequenced: each step feeds the next. Snapshot before and after every step
+(`astrophile snapshot`) so you know what moved the needle.
+
+## Phase 0: before any traffic (do all, ~1 hour)
+- [ ] Demo GIF/video at the top of the README (star conversion roughly doubles)
+- [ ] Repo homepage URL set (`astrophile fix --apply` does this if Pages exists)
+- [ ] 6-12 topics, keyword-rich description
+- [ ] Tagged release with prebuilt binary
+- [ ] `astrophile audit` is clean or consciously-waived
+
+## Phase 1: permanent surfaces (week 1, before launch spikes)
+- [ ] AUR package published (see drafts/PKGBUILD) — package indexes are discovery
+- [ ] Ecosystem wiki pages (e.g. Arch Wiki, the wiki of every WM/tool you integrate with)
+- [ ] llms.txt committed (AI crawlers ingest it verbatim)
+
+## Phase 2: launch (pick ONE channel per day, answer every comment for 3h)
+- [ ] Show HN (drafts/show-hn.md) — Tue-Thu, 14:00-16:00 UTC
+- [ ] lobste.rs (needs an invite; tag appropriately)
+- [ ] Reddit ecosystem subs, one per day (drafts/reddit.md)
+- [ ] If HN flops: wait 2+ weeks, rewrite the title angle, try once more (allowed)
+
+## Phase 3: compounding (after first spike)
+- [ ] Awesome-list PRs (drafts/awesome-lists.md) — most require >30 days age + traction
+- [ ] Newsletter submissions (e.g. Console.dev, ecosystem newsletters)
+- [ ] `astrophile geo --llm ...` monthly: are AI assistants recommending {name} yet?
+
+Repo: https://github.com/{slug}
+"#
+    )
+}
+
 
 fn llms_txt(name: &str, slug: &str, desc: &str, readme: &str) -> String {
     // First real paragraph of the README as extra context, if any.

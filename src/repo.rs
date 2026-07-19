@@ -22,8 +22,15 @@ pub struct GhMeta {
     pub topics: Vec<String>,
     #[serde(rename = "latestRelease")]
     pub latest_release: Option<serde_json::Value>,
+    #[serde(rename = "homepageUrl", deserialize_with = "empty_as_none", default)]
+    pub homepage: Option<String>,
     #[serde(rename = "licenseInfo")]
     pub license: Option<serde_json::Value>,
+}
+
+fn empty_as_none<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    let v: Option<String> = Option::deserialize(d)?;
+    Ok(v.filter(|s| !s.trim().is_empty()))
 }
 
 fn topics<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
@@ -100,7 +107,7 @@ fn gh_meta(slug: &str) -> Option<GhMeta> {
             "view",
             slug,
             "--json",
-            "stargazerCount,forkCount,description,repositoryTopics,latestRelease,licenseInfo",
+            "stargazerCount,forkCount,description,repositoryTopics,latestRelease,licenseInfo,homepageUrl",
         ])
         .output()
         .ok()?;

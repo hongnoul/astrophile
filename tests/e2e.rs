@@ -94,6 +94,53 @@ fn fix_generates_drafts_then_apply_promotes_and_improves_score() {
 }
 
 #[test]
+fn badges_do_not_count_as_demo_media() {
+    let dir = scratch_repo();
+    fs::write(
+        dir.path().join("README.md"),
+        "# scratch\n\n[![CI](https://github.com/o/r/actions/workflows/ci.yml/badge.svg)](x)\n[![rel](https://badgen.net/github/release/o/r)](x)\n\nA test.\n\n## Install\n\ncargo install scratch\n",
+    )
+    .unwrap();
+    let (ok, out) = astrophile(dir.path(), &["audit", "--json"]);
+    assert!(ok);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let media = v["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "readme-demo-media")
+        .unwrap();
+    assert_eq!(media["status"], "fail", "badges must not pass as media: {out}");
+
+    // A real screenshot line does pass.
+    fs::write(
+        dir.path().join("README.md"),
+        "# scratch\n\n![demo](assets/demo.gif)\n\nA test.\n\n## Install\n\ncargo install scratch\n",
+    )
+    .unwrap();
+    let (_, out) = astrophile(dir.path(), &["audit", "--json"]);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let media = v["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "readme-demo-media")
+        .unwrap();
+    assert_eq!(media["status"], "pass");
+}
+
+#[test]
+fn fix_generates_launch_checklist() {
+    let dir = scratch_repo();
+    let (ok, _) = astrophile(dir.path(), &["fix"]);
+    assert!(ok);
+    let checklist =
+        fs::read_to_string(dir.path().join(".astrophile/drafts/launch-checklist.md")).unwrap();
+    assert!(checklist.contains("Phase 0"));
+    assert!(checklist.contains("Show HN"));
+}
+
+#[test]
 fn fix_never_clobbers_existing_files() {
     let dir = scratch_repo();
     fs::write(dir.path().join("llms.txt"), "hand-written\n").unwrap();

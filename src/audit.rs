@@ -69,12 +69,20 @@ pub fn checks(repo: &Repo) -> Vec<Check> {
         },
         "write a README: it is the landing page for every discovery channel",
     ));
-    let has_media = readme_lc.contains(".gif")
-        || readme_lc.contains(".webp")
-        || readme_lc.contains(".mp4")
-        || readme_lc.contains(".png")
-        || readme_lc.contains(".svg")
-        || readme_lc.contains("<video");
+    // Badges are .svg/.png too; only count media that isn't a badge line.
+    let has_media = readme_lc.lines().any(|l| {
+        let is_media = l.contains(".gif")
+            || l.contains(".webp")
+            || l.contains(".mp4")
+            || l.contains(".png")
+            || l.contains(".svg")
+            || l.contains("<video");
+        let is_badge = l.contains("shields.io")
+            || l.contains("badgen.net")
+            || l.contains("badge.svg")
+            || l.contains("/badge/");
+        is_media && !is_badge
+    });
     out.push(check(
         "readme-demo-media",
         "readme",
@@ -136,6 +144,16 @@ pub fn checks(repo: &Repo) -> Vec<Check> {
             !d.is_empty(),
             if d.is_empty() { "empty description".into() } else { format!("{} chars", d.len()) },
             "write a keyword-rich one-liner: it appears in GitHub search, Google, and LLM retrieval",
+        ));
+        let hp = gh.homepage.as_deref().unwrap_or("");
+        out.push(check(
+            "gh-homepage",
+            "github",
+            1,
+            !hp.is_empty(),
+            false,
+            if hp.is_empty() { "homepage URL not set".into() } else { format!("homepage: {hp}") },
+            "set the repo homepage URL (gh repo edit --homepage): it renders beside the description on every discovery surface",
         ));
         out.push(check(
             "gh-release",
